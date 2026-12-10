@@ -1,5 +1,5 @@
 # .trivyignore
-# Format attendu : ID de CVE avec justification obligatoire
+# Format attendu : ID de CVE avec justification obligatoire, Example below, description not related to CVE
 
 # CVE-2026-44431 : ReDOS dans urllib3
 # Justification AppSec : L'URL parsing vulnérable n'est invoqué que sur des endpoints de diagnostic internes sans exposition directe à Internet (Reachability nulle).
