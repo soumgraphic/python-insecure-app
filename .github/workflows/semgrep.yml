@@ -2,13 +2,14 @@ name: DevSecOps - Semgrep SAST Scan
 
 on:
   push:
-    branches: ["main"]
+    branches: ["**"]
   pull_request:
     branches: ["main"]
 
 permissions:
   contents: read
-  security-events: write # Requis pour publier les alertes SARIF dans l'onglet Security de GitHub
+  security-events: write # Requis pour publier les alertes dans l'onglet Security
+  actions: read          # Requis pour la gestion des artefacts de build
 
 jobs:
   semgrep-sast:
@@ -19,9 +20,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Run Semgrep SAST Analysis
+      # Étape 1 : Un seul scan pour générer le SARIF et bloquer la CI en cas de vulnérabilité
+      - name: Run Semgrep SAST Scan
         run: |
           semgrep scan \
             --config "p/default" \
@@ -30,8 +32,18 @@ jobs:
             --output semgrep-results.sarif \
             --error
 
-      - name: Upload SARIF report to GitHub Advanced Security
-        uses: github/codeql-action/upload-sarif@v3
-        if: always() # Publie le rapport même si Semgrep a trouvé des failles et a échoué
+      # Étape 2 : Publier les résultats dans GitHub Advanced Security (Alertes & PRs)
+      - name: Upload SARIF to GitHub Security
+        uses: github/codeql-action/upload-sarif@2c6d525faa37685eb8a677b041e49725dd8d44cb
+        if: always() # Exécuté même si Semgrep détecte des failles et échoue
         with:
           sarif_file: semgrep-results.sarif
+
+      # Étape 3 : Rendre le fichier SARIF téléchargeable dans l'onglet Actions
+      - name: Upload SARIF Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() # Permet de télécharger le rapport même en cas d'échec
+        with:
+          name: semgrep-results.sarif
+          path: semgrep-results.sarif
+          retention-days: 14
