@@ -2,7 +2,7 @@ name: DevSecOps - Semgrep SAST Scan
 
 on:
   push:
-    branches: ["main"]
+    branches: ["**"]
   pull_request:
     branches: ["main"]
 
