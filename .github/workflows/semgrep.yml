@@ -34,7 +34,7 @@ jobs:
 
       # Étape 2 : Publier les résultats dans GitHub Advanced Security (Alertes & PRs)
       - name: Upload SARIF to GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@2c6d525faa37685eb8a677b041e49725dd8d44cb
         if: always() # Exécuté même si Semgrep détecte des failles et échoue
         with:
           sarif_file: semgrep-results.sarif
