@@ -1,0 +1,73 @@
+name: DevSecOps - Trivy Container Image Scan
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+  security-events: write # Permet de publier les alertes SARIF dans l'onglet Security de GitHub
+
+jobs:
+  docker-build-and-scan:
+    name: Build & Scan Docker Image (Trivy)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Build Docker image
+        run: |
+          docker build -f Dockerfile.hardened -t python-insecure-app:${{ github.sha }} .
+
+      - name: Run Trivy Vulnerability Scanner (SARIF for Security Tab)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: "python-insecure-app:${{ github.sha }}"
+          format: "sarif"
+          output: "trivy-image-results.sarif"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+
+      - name: Run Trivy Vulnerability Scanner (Summary Table)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: "python-insecure-app:${{ github.sha }}"
+          format: "table"
+          output: "trivy-results.txt"
+          severity: "HIGH,CRITICAL"
+          exit-code: "1" # Keep the quality gate on this final scan step
+          ignore-unfixed: true
+
+      - name: Publish Trivy Results to Job Summary
+        if: always()
+        run: |
+          {
+            echo "## Trivy Container Scan Results"
+            if [ -s trivy-results.txt ]; then
+              echo '```text'
+              cat trivy-results.txt
+              echo '```'
+            elif [ -f trivy-results.txt ]; then
+              echo "No HIGH or CRITICAL fixable vulnerabilities found."
+            else
+              echo "Trivy scan did not produce a report (a previous step may have failed)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Trivy Image SARIF report to GitHub Security
+        uses: github/codeql-action/upload-sarif@2c6d525faa37685eb8a677b041e49725dd8d44cb
+        if: always()
+        with:
+          sarif_file: "trivy-image-results.sarif"
+
+      - name: Upload Trivy Image Report Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: trivy-image-results.sarif
+          path: trivy-image-results.sarif
+          retention-days: 14
