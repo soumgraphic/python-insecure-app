@@ -115,5 +115,20 @@ resource "google_sql_database_instance" "app_db" {
       name  = "log_lock_waits"
       value = "on"
     }
+
+    database_flags {
+      name  = "log_min_messages"
+      value = "ERROR"
+    }
+
+    database_flags {
+        name = "pgaudit.log"
+        value = "all"
+    }
+
+    database_flags {
+        name = "log_hostname"
+        value = "on"
+    }
   }
 }
