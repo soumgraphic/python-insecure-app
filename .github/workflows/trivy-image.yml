@@ -26,7 +26,7 @@ jobs:
       - name: Run Trivy Vulnerability Scanner (SARIF for Security Tab)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
-          image-ref: "python-insecure-app:\${{ github.sha }}"
+          image-ref: "python-insecure-app:${{ github.sha }}"
           format: "sarif"
           output: "trivy-image-results.sarif"
           severity: "HIGH,CRITICAL"
@@ -35,7 +35,7 @@ jobs:
       - name: Run Trivy Vulnerability Scanner (Summary Table)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
-          image-ref: "python-insecure-app:\${{ github.sha }}"
+          image-ref: "python-insecure-app:${{ github.sha }}"
           format: "table"
           output: "trivy-results.txt"
           severity: "HIGH,CRITICAL"
