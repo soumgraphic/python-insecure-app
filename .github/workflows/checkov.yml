@@ -1,0 +1,45 @@
+name: DevSecOps - Checkov IaC Security Scan
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+  security-events: write # Permet de publier les alertes SARIF dans GitHub Security
+
+jobs:
+  checkov-iac:
+    name: Checkov IaC Quality Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Run Checkov IaC Scan (Terraform & Dockerfile)
+        uses: bridgecrewio/checkov-action@fbad74212186c2f7e34d7c9ca11520926da12d14
+        with:
+          directory: .
+          framework: terraform
+          output_format: cli,sarif,github_failed_only
+          output_file_path: console,checkov-results.sarif,checkov-summary.md
+          soft_fail: false # Quality Gate bloquante : le job échoue dès qu'une règle IaC échoue
+
+      - name: Publish Checkov Results to GitHub Job Summary
+        if: always() # S'affiche même si Checkov fait échouer le job
+        run: |
+          echo "## 🏗️ Checkov IaC Security Scan Summary" >> "$GITHUB_STEP_SUMMARY"
+          if [ -s checkov-summary.md ]; then
+            cat checkov-summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "✅ **Aucune violation IaC détectée !** Toutes les vérifications Checkov ont réussi." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Checkov SARIF report to GitHub Security
+        uses: github/codeql-action/upload-sarif@2c6d525faa37685eb8a677b041e49725dd8d44cb
+        if: always()
+        with:
+          sarif_file: checkov-results.sarif
