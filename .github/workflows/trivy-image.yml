@@ -23,15 +23,36 @@ jobs:
         run: |
           docker build -f Dockerfile.vulnerable -t python-insecure-app:${{ github.sha }} .
 
-      - name: Run Trivy Vulnerability Scanner (Image Mode)
+      - name: Run Trivy Vulnerability Scanner (SARIF for Security Tab)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
-          image-ref: "python-insecure-app:${{ github.sha }}"
+          image-ref: "python-insecure-app:\${{ github.sha }}"
           format: "sarif"
           output: "trivy-image-results.sarif"
           severity: "HIGH,CRITICAL"
-          exit-code: "1" # Quality Gate bloquante si une faille HIGH/CRITICAL corrigeable est présente
           ignore-unfixed: true
+
+      - name: Run Trivy Vulnerability Scanner (Summary Table)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: "python-insecure-app:\${{ github.sha }}"
+          format: "table"
+          output: "trivy-results.txt"
+          severity: "HIGH,CRITICAL"
+          exit-code: "1" # Keep the quality gate on this final scan step
+          ignore-unfixed: true
+
+      - name: Publish Trivy Results to Job Summary
+        if: always()
+        run: |
+          echo "## Trivy Container Scan Results" >> \$GITHUB_STEP_SUMMARY
+          if [ -s trivy-results.txt ]; then
+            echo '```text' >> \$GITHUB_STEP_SUMMARY
+            cat trivy-results.txt >> \$GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          else
+            echo "No HIGH or CRITICAL fixable vulnerabilities found." >> $GITHUB_STEP_SUMMARY
+          fi
 
       - name: Upload Trivy Image SARIF report to GitHub Security
         uses: github/codeql-action/upload-sarif@2c6d525faa37685eb8a677b041e49725dd8d44cb
