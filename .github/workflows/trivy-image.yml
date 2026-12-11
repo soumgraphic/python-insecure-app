@@ -45,14 +45,18 @@ jobs:
       - name: Publish Trivy Results to Job Summary
         if: always()
         run: |
-          echo "## Trivy Container Scan Results" >> \$GITHUB_STEP_SUMMARY
-          if [ -s trivy-results.txt ]; then
-            echo '```text' >> \$GITHUB_STEP_SUMMARY
-            cat trivy-results.txt >> \$GITHUB_STEP_SUMMARY
-            echo '```' >> $GITHUB_STEP_SUMMARY
-          else
-            echo "No HIGH or CRITICAL fixable vulnerabilities found." >> $GITHUB_STEP_SUMMARY
-          fi
+          {
+            echo "## Trivy Container Scan Results"
+            if [ -s trivy-results.txt ]; then
+              echo '```text'
+              cat trivy-results.txt
+              echo '```'
+            elif [ -f trivy-results.txt ]; then
+              echo "No HIGH or CRITICAL fixable vulnerabilities found."
+            else
+              echo "Trivy scan did not produce a report (a previous step may have failed)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Trivy Image SARIF report to GitHub Security
         uses: github/codeql-action/upload-sarif@2c6d525faa37685eb8a677b041e49725dd8d44cb
