@@ -95,5 +95,25 @@ resource "google_sql_database_instance" "app_db" {
       name  = "log_min_duration_statement"
       value = "-1"
     }
+
+    database_flags {
+      name  = "log_duration"
+      value = "on"
+    }
+
+    database_flags {
+      name  = "log_statement"
+      value = "ddl"
+    }
+
+    database_flags {
+      name  = "log_error_verbosity"
+      value = "stricter"
+    }
+
+    database_flags {
+      name  = "log_lock_waits"
+      value = "on"
+    }
   }
 }
