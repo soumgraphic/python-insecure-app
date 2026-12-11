@@ -64,7 +64,7 @@ resource "google_compute_firewall" "allow_ssh_iap" {
 resource "google_sql_database_instance" "app_db" {
   # checkov:skip=CKV_GCP_79:Instance de pré-production ne nécessitant pas de flags d'audit avancés (Validation AppSec)
   name                = "python-app-postgres-prod"
-  database_version    = "POSTGRES_15"
+  database_version    = "POSTGRES_18"
   region              = "europe-west1"
   deletion_protection = true
 
