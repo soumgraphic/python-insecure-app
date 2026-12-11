@@ -19,7 +19,6 @@ provider "google" {
 # 1. BUCKET DE STOCKAGE DURCI (Privé, Uniform Access, Versioning, Logs)
 # -----------------------------------------------------------------------------
 resource "google_storage_bucket" "app_uploads" {
-  # checkov:skip=CKV_GCP_62:La journalisation d'accès est centralisée au niveau de l'organisation via Cloud Audit Logs (Validation AppSec)
   name                        = "esiea-python-insecure-app-uploads"
   location                    = "EU"
   force_destroy               = false
@@ -28,6 +27,11 @@ resource "google_storage_bucket" "app_uploads" {
 
   versioning {
     enabled = true
+  }
+
+  logging {
+    log_bucket        = "esiea-python-insecure-app-access-logs"
+    log_object_prefix = "app-uploads/"
   }
 }
 
@@ -108,7 +112,7 @@ resource "google_sql_database_instance" "app_db" {
 
     database_flags {
       name  = "log_error_verbosity"
-      value = "stricter"
+      value = "default"
     }
 
     database_flags {
@@ -118,17 +122,27 @@ resource "google_sql_database_instance" "app_db" {
 
     database_flags {
       name  = "log_min_messages"
-      value = "ERROR"
+      value = "error"
     }
 
     database_flags {
-        name = "pgaudit.log"
-        value = "all"
+      name  = "log_min_error_statement"
+      value = "error"
     }
 
     database_flags {
-        name = "log_hostname"
-        value = "on"
+      name  = "cloudsql.enable_pgaudit"
+      value = "on"
+    }
+
+    database_flags {
+      name  = "pgaudit.log"
+      value = "all"
+    }
+
+    database_flags {
+      name  = "log_hostname"
+      value = "on"
     }
   }
 }
