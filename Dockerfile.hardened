@@ -1,43 +1,46 @@
 # =============================================================================
-# STAGE 1 : BUILDER (Installation isolée des dépendances Python dans /opt/venv)
+# STAGE 1 : BUILDER (Chainguard Wolfi -dev : installe les dépendances uniquement)
 # =============================================================================
-FROM python:3.13-slim-trixie AS builder
+FROM cgr.dev/chainguard/python:latest-dev AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    VIRTUAL_ENV=/opt/venv
+    VIRTUAL_ENV=/home/nonroot/venv
 
 WORKDIR /app
 
-RUN python3 -m venv ${VIRTUAL_ENV}
+RUN python -m venv ${VIRTUAL_ENV}
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt
+    && pip install --no-cache-dir -r requirements.txt \
+    # Supprime pip/setuptools/wheel du venv final (inutiles au runtime = 0 CVE packaging)
+    && pip uninstall -y pip setuptools wheel || true \
+    && rm -rf ${VIRTUAL_ENV}/bin/pip* ${VIRTUAL_ENV}/lib/python*/site-packages/pip*
 
 # =============================================================================
-# STAGE 2 : RUNTIME DISTROLESS NON-ROOT (Zéro shell, zéro outil d'attaque)
+# STAGE 2 : RUNTIME DISTROLESS ZERO-CVE NON-ROOT (Zéro shell, zéro apk, zéro pip)
 # =============================================================================
-FROM gcr.io/distroless/python3-debian13:nonroot AS runtime
+FROM cgr.dev/chainguard/python:latest AS runtime
 
 LABEL project="Python Insecure App" \
-    service="FastAPI" \
-    security.hardened="distroless-nonroot"
+      service="FastAPI" \
+      security.hardened="chainguard-distroless-nonroot"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    VIRTUAL_ENV=/opt/venv \
-    PATH="/opt/venv/bin:/usr/local/bin:/usr/bin:/bin"
+    VIRTUAL_ENV=/home/nonroot/venv \
+    PATH="/home/nonroot/venv/bin:/usr/bin:/bin"
 
 WORKDIR /app
 
-# On copie UNIQUEMENT l'environnement virtuel et le code applicatif depuis le builder
-COPY --from=builder --chown=nonroot:nonroot /opt/venv /opt/venv
-COPY --chown=nonroot:nonroot app ./app
+# Copie uniquement le venv nettoyé et le code applicatif
+COPY --from=builder --chown=65532:65532 /home/nonroot/venv /home/nonroot/venv
+COPY --chown=65532:65532 app ./app
 
 # Exécution strictement non-root (UID 65532)
-USER nonroot:nonroot
+USER 65532:65532
 
 EXPOSE 1337
-ENTRYPOINT ["/opt/venv/bin/python3", "-m", "fastapi", "run", "app/main.py", "--port", "1337"]
+ENTRYPOINT ["/home/nonroot/venv/bin/python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "1337"]
